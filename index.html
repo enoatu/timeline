@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>タイムライン図作成ツール</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+
+        h1 {
+            color: #333;
+            text-align: center;
+        }
+
+        .controls {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+
+        .timeline-selector {
+            background: #e3f2fd;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+        }
+
+        .timeline-selector h3 {
+            margin-top: 0;
+            color: #1565c0;
+        }
+
+        .timeline-selector-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .timeline-list {
+            max-height: 150px;
+            overflow-y: auto;
+        }
+
+        .timeline-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 10px;
+            background: white;
+            border-radius: 4px;
+            margin-bottom: 4px;
+            border: 2px solid transparent;
+            cursor: pointer;
+            transition: border-color 0.2s;
+        }
+
+        .timeline-item:hover {
+            border-color: #90caf9;
+        }
+
+        .timeline-item.active {
+            border-color: #1976D2;
+            background: #e3f2fd;
+        }
+
+        .timeline-item-info {
+            flex: 1;
+        }
+
+        .timeline-item-title {
+            font-weight: bold;
+            color: #333;
+        }
+
+        .timeline-item-meta {
+            font-size: 12px;
+            color: #666;
+        }
+
+        .timeline-item-actions {
+            display: flex;
+            gap: 5px;
+        }
+
+        .event-form {
+            background: #f9f9f9;
+            padding: 15px;
+            border-radius: 6px;
+            margin-top: 15px;
+        }
+
+        .event-form h3 {
+            margin-top: 0;
+            color: #666;
+        }
+
+        .event-inputs {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .event-inputs input {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        .event-inputs input[type="text"] {
+            width: 150px;
+        }
+
+        .event-inputs input.time-input {
+            width: 70px;
+            text-align: center;
+        }
+
+        .event-inputs input[type="color"] {
+            width: 50px;
+            height: 36px;
+            padding: 2px;
+            cursor: pointer;
+        }
+
+        button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background-color 0.2s;
+        }
+
+        .btn-primary {
+            background-color: #4CAF50;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: #45a049;
+        }
+
+        .btn-secondary {
+            background-color: #2196F3;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background-color: #1976D2;
+        }
+
+        .btn-danger {
+            background-color: #f44336;
+            color: white;
+            padding: 5px 10px;
+            font-size: 12px;
+        }
+
+        .btn-danger:hover {
+            background-color: #d32f2f;
+        }
+
+        .btn-small {
+            padding: 6px 12px;
+            font-size: 12px;
+        }
+
+        .event-list {
+            margin-top: 20px;
+        }
+
+        .event-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 10px;
+            background: white;
+            border-radius: 4px;
+            margin-bottom: 6px;
+            border: 1px solid #e0e0e0;
+        }
+
+        .event-item input[type="text"] {
+            width: 120px;
+            padding: 4px 8px;
+            border: 1px solid #ddd;
+            border-radius: 3px;
+            font-size: 13px;
+        }
+
+        .event-item input.time-input {
+            width: 60px;
+            padding: 4px 6px;
+            border: 1px solid #ddd;
+            border-radius: 3px;
+            font-size: 13px;
+            text-align: center;
+        }
+
+        .event-item input[type="color"] {
+            width: 36px;
+            height: 28px;
+            padding: 1px;
+            cursor: pointer;
+            border: 1px solid #ddd;
+            border-radius: 3px;
+        }
+
+        .event-item span {
+            color: #666;
+            font-size: 13px;
+        }
+
+        .timeline-container {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            overflow-x: auto;
+        }
+
+        .timeline-title-section {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .timeline-title-section h2 {
+            margin: 0;
+        }
+
+        .timeline-title-input {
+            font-size: 18px;
+            padding: 5px 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            flex: 1;
+            max-width: 600px;
+        }
+
+        #timeline {
+            position: relative;
+            min-height: 100px;
+            margin-top: 40px;
+        }
+
+        .time-axis {
+            position: absolute;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: #333;
+            top: 30px;
+        }
+
+        .time-tick {
+            position: absolute;
+            top: 5px;
+            transform: translateX(-50%);
+            text-align: center;
+        }
+
+        .time-tick::before {
+            content: '';
+            position: absolute;
+            left: 50%;
+            top: 16px;
+            width: 2px;
+            height: 14px;
+            background: #1976D2;
+            margin-left: -1px;
+        }
+
+        .time-label {
+            font-size: 11px;
+            color: #fff;
+            white-space: nowrap;
+            background: #1976D2;
+            padding: 2px 5px;
+            border-radius: 3px;
+            font-weight: bold;
+        }
+
+        .event-row {
+            position: absolute;
+            height: 32px;
+        }
+
+        .event-bar {
+            position: absolute;
+            height: 32px;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+            padding: 0 6px;
+            color: white;
+            font-size: 12px;
+            font-weight: bold;
+            overflow: visible;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .event-bar-name {
+            white-space: nowrap;
+            text-shadow:
+                -1px -1px 0 rgba(0,0,0,0.5),
+                1px -1px 0 rgba(0,0,0,0.5),
+                -1px 1px 0 rgba(0,0,0,0.5),
+                1px 1px 0 rgba(0,0,0,0.5),
+                0 0 4px rgba(0,0,0,0.8);
+        }
+
+        .no-timeline {
+            color: #999;
+            text-align: center;
+            padding: 20px;
+        }
+    </style>
+</head>
+<body>
+    <h1>タイムライン図作成ツール</h1>
+
+    <div class="controls">
+        <div class="timeline-selector">
+            <div class="timeline-selector-header">
+                <h3>保存済みタイムライン</h3>
+                <div style="display: flex; gap: 5px;">
+                    <button class="btn-primary btn-small" onclick="createNewTimeline()">新規作成</button>
+                    <button class="btn-secondary btn-small" onclick="exportData()">エクスポート</button>
+                    <button class="btn-secondary btn-small" onclick="document.getElementById('importFile').click()">インポート</button>
+                    <input type="file" id="importFile" accept=".json" style="display: none;" onchange="importData(event)">
+                </div>
+            </div>
+            <div class="timeline-list" id="timelineList"></div>
+        </div>
+
+        <div id="editorSection" style="display: none;">
+            <div class="event-form">
+                <h3>イベント追加</h3>
+                <div class="event-inputs">
+                    <input type="text" id="eventName" placeholder="イベント名">
+                    <input type="text" id="eventStart" class="time-input" value="10:00" placeholder="HH:MM">
+                    <span>〜</span>
+                    <input type="text" id="eventEnd" class="time-input" value="12:00" placeholder="HH:MM">
+                    <input type="color" id="eventColor" value="#4CAF50">
+                    <button class="btn-primary" onclick="addEvent()">追加</button>
+                </div>
+            </div>
+
+            <div class="event-list" id="eventList"></div>
+        </div>
+    </div>
+
+    <div class="timeline-container">
+        <div class="timeline-title-section">
+            <h2>タイムライン:</h2>
+            <input type="text" class="timeline-title-input" id="timelineTitle" placeholder="タイトルを入力" oninput="updateTimelineTitle(this.value)">
+        </div>
+        <div id="timeline"></div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'timelines_data';
+        let timelines = {};
+        let currentTimelineId = null;
+
+        function generateId() {
+            return Date.now().toString(36) + Math.random().toString(36).substr(2);
+        }
+
+        function saveToStorage() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(timelines));
+        }
+
+        function loadFromStorage() {
+            try {
+                timelines = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+            } catch {
+                timelines = {};
+            }
+        }
+
+        function formatDate(timestamp) {
+            const date = new Date(timestamp);
+            const year = date.getFullYear();
+            const month = (date.getMonth() + 1).toString().padStart(2, '0');
+            const day = date.getDate().toString().padStart(2, '0');
+            const hours = date.getHours().toString().padStart(2, '0');
+            const minutes = date.getMinutes().toString().padStart(2, '0');
+            return `${year}/${month}/${day} ${hours}:${minutes}`;
+        }
+
+        function createNewTimeline() {
+            const id = generateId();
+            const now = Date.now();
+            timelines[id] = {
+                id: id,
+                title: '新規タイムライン',
+                createdAt: now,
+                events: []
+            };
+            saveToStorage();
+            selectTimeline(id);
+            updateTimelineList();
+        }
+
+        function deleteTimeline(id, e) {
+            e.stopPropagation();
+            if (confirm('このタイムラインを削除しますか？')) {
+                delete timelines[id];
+                saveToStorage();
+                if (currentTimelineId === id) {
+                    currentTimelineId = null;
+                    document.getElementById('editorSection').style.display = 'none';
+                    renderTimeline();
+                }
+                updateTimelineList();
+            }
+        }
+
+        function duplicateTimeline(id, e) {
+            e.stopPropagation();
+            const original = timelines[id];
+            if (!original) return;
+
+            const newId = generateId();
+            const now = Date.now();
+            timelines[newId] = {
+                id: newId,
+                title: original.title + ' (コピー)',
+                createdAt: now,
+                events: JSON.parse(JSON.stringify(original.events))
+            };
+            saveToStorage();
+            selectTimeline(newId);
+            updateTimelineList();
+        }
+
+        function selectTimeline(id) {
+            currentTimelineId = id;
+            document.getElementById('editorSection').style.display = 'block';
+            document.getElementById('timelineTitle').value = timelines[id].title;
+            updateEventList();
+            renderTimeline();
+            updateTimelineList();
+        }
+
+        function updateTimelineTitle(title) {
+            if (currentTimelineId && timelines[currentTimelineId]) {
+                timelines[currentTimelineId].title = title;
+                saveToStorage();
+                updateTimelineList();
+            }
+        }
+
+        function updateTimelineList() {
+            const listEl = document.getElementById('timelineList');
+            const ids = Object.keys(timelines).sort((a, b) => timelines[b].createdAt - timelines[a].createdAt);
+
+            if (ids.length === 0) {
+                listEl.innerHTML = '<p class="no-timeline">タイムラインがありません。「新規作成」をクリックしてください。</p>';
+                return;
+            }
+
+            listEl.innerHTML = ids.map(id => {
+                const tl = timelines[id];
+                const isActive = id === currentTimelineId;
+                return `
+                    <div class="timeline-item ${isActive ? 'active' : ''}" onclick="selectTimeline('${id}')">
+                        <div class="timeline-item-info">
+                            <div class="timeline-item-title">${tl.title || '無題'}</div>
+                            <div class="timeline-item-meta">作成: ${formatDate(tl.createdAt)} / ${tl.events.length}件</div>
+                        </div>
+                        <div class="timeline-item-actions">
+                            <button class="btn-secondary btn-small" onclick="duplicateTimeline('${id}', event)">複製</button>
+                            <button class="btn-danger btn-small" onclick="deleteTimeline('${id}', event)">削除</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function getCurrentEvents() {
+            if (currentTimelineId && timelines[currentTimelineId]) {
+                return timelines[currentTimelineId].events;
+            }
+            return [];
+        }
+
+        function addEvent() {
+            if (!currentTimelineId) return;
+
+            const name = document.getElementById('eventName').value.trim();
+            const start = document.getElementById('eventStart').value;
+            const end = document.getElementById('eventEnd').value;
+            const color = document.getElementById('eventColor').value;
+
+            if (!name) {
+                alert('イベント名を入力してください');
+                return;
+            }
+
+            if (!isValidTime(start) || !isValidTime(end)) {
+                alert('時刻はHH:MM形式で入力してください（例: 09:30, 24:05）');
+                return;
+            }
+
+            if (timeToMinutes(start) > timeToMinutes(end)) {
+                alert('終了時刻は開始時刻以降にしてください');
+                return;
+            }
+
+            timelines[currentTimelineId].events.push({ name, start, end, color });
+            saveToStorage();
+            updateEventList();
+            renderTimeline();
+            updateTimelineList();
+
+            document.getElementById('eventName').value = '';
+            const colors = ['#4CAF50', '#2196F3', '#FF9800', '#9C27B0', '#E91E63', '#00BCD4', '#795548'];
+            const eventCount = timelines[currentTimelineId].events.length;
+            document.getElementById('eventColor').value = colors[eventCount % colors.length];
+        }
+
+        function removeEvent(index) {
+            if (!currentTimelineId) return;
+            timelines[currentTimelineId].events.splice(index, 1);
+            saveToStorage();
+            updateEventList();
+            renderTimeline();
+            updateTimelineList();
+        }
+
+        function updateEvent(index, field, value) {
+            if (!currentTimelineId) return;
+            timelines[currentTimelineId].events[index][field] = value;
+            saveToStorage();
+            renderTimeline();
+        }
+
+        function updateEventList() {
+            const listEl = document.getElementById('eventList');
+            const events = getCurrentEvents();
+
+            if (events.length === 0) {
+                listEl.innerHTML = '';
+                return;
+            }
+
+            listEl.innerHTML = '<h3>登録済みイベント</h3>' + events.map((event, index) => `
+                <div class="event-item">
+                    <input type="color" value="${event.color}" onchange="updateEvent(${index}, 'color', this.value)">
+                    <input type="text" value="${event.name}" onchange="updateEvent(${index}, 'name', this.value)" oninput="updateEvent(${index}, 'name', this.value)">
+                    <input type="text" class="time-input" value="${event.start}" onchange="updateEvent(${index}, 'start', this.value)">
+                    <span>〜</span>
+                    <input type="text" class="time-input" value="${event.end}" onchange="updateEvent(${index}, 'end', this.value)">
+                    <button class="btn-danger" onclick="removeEvent(${index})">削除</button>
+                </div>
+            `).join('');
+        }
+
+        function timeToMinutes(timeStr) {
+            const match = timeStr.match(/^(\d{1,2}):(\d{2})$/);
+            if (!match) return null;
+            const hours = parseInt(match[1], 10);
+            const minutes = parseInt(match[2], 10);
+            if (minutes < 0 || minutes >= 60) return null;
+            return hours * 60 + minutes;
+        }
+
+        function isValidTime(timeStr) {
+            return timeToMinutes(timeStr) !== null;
+        }
+
+        function renderTimeline() {
+            const timelineEl = document.getElementById('timeline');
+            const titleInput = document.getElementById('timelineTitle');
+            const events = getCurrentEvents();
+
+            if (!currentTimelineId) {
+                timelineEl.innerHTML = '<p style="color: #999; text-align: center;">タイムラインを選択または新規作成してください</p>';
+                titleInput.value = '';
+                titleInput.disabled = true;
+                return;
+            }
+
+            titleInput.disabled = false;
+
+            if (events.length === 0) {
+                timelineEl.innerHTML = '<p style="color: #999; text-align: center;">イベントを追加するとタイムラインが表示されます</p>';
+                return;
+            }
+
+            const allStartMinutes = events.map(e => timeToMinutes(e.start));
+            const allEndMinutes = events.map(e => timeToMinutes(e.end));
+            const startMinutes = Math.min(...allStartMinutes);
+            const endMinutes = Math.max(...allEndMinutes);
+            const totalMinutes = endMinutes - startMinutes;
+            const timelineWidth = 900;
+            const rowHeight = 38;
+
+            const timelineHeight = 60 + (events.length * rowHeight);
+            timelineEl.style.minHeight = timelineHeight + 'px';
+
+            let html = `<div class="time-axis" style="width: ${timelineWidth}px;"></div>`;
+
+            const formatTime = (m) => {
+                const hours = Math.floor(m / 60);
+                const mins = m % 60;
+                return `${hours.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}`;
+            };
+
+            // 全イベントの時刻を収集（重複排除）
+            const allTicks = new Set();
+            events.forEach(e => {
+                allTicks.add(timeToMinutes(e.start));
+                allTicks.add(timeToMinutes(e.end));
+            });
+
+            // 時刻順にソートして目盛りを表示
+            const sortedTicks = Array.from(allTicks).sort((a, b) => a - b);
+            sortedTicks.forEach(tick => {
+                const pos = totalMinutes > 0
+                    ? ((tick - startMinutes) / totalMinutes) * timelineWidth
+                    : timelineWidth / 2;
+                html += `
+                    <div class="time-tick" style="left: ${pos}px;">
+                        <span class="time-label">${formatTime(tick)}</span>
+                    </div>
+                `;
+            });
+
+            events.forEach((event, index) => {
+                const eventStartMinutes = timeToMinutes(event.start);
+                const eventEndMinutes = timeToMinutes(event.end);
+
+                const leftPos = totalMinutes > 0
+                    ? ((eventStartMinutes - startMinutes) / totalMinutes) * timelineWidth
+                    : 0;
+                const rawWidth = totalMinutes > 0
+                    ? ((eventEndMinutes - eventStartMinutes) / totalMinutes) * timelineWidth
+                    : timelineWidth;
+                const width = Math.max(rawWidth, 8); // 最小幅8px
+                const topPos = 50 + (index * rowHeight);
+
+                html += `
+                    <div class="event-row" style="top: ${topPos}px;">
+                        <div class="event-bar" style="left: ${leftPos}px; width: ${width}px; background-color: ${event.color};">
+                            <span class="event-bar-name">${event.name}</span>
+                        </div>
+                    </div>
+                `;
+            });
+
+            timelineEl.innerHTML = html;
+        }
+
+        function exportData() {
+            const data = {
+                version: 1,
+                exportedAt: new Date().toISOString(),
+                timelines: timelines
+            };
+            const json = JSON.stringify(data, null, 2);
+            const blob = new Blob([json], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            const date = new Date().toISOString().slice(0, 10);
+            a.download = `timelines_backup_${date}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function importData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (data.timelines) {
+                        const importCount = Object.keys(data.timelines).length;
+                        if (confirm(`${importCount}件のタイムラインをインポートします。既存データとマージしますか？\n\nOK: マージ（追加）\nキャンセル: 中止`)) {
+                            Object.assign(timelines, data.timelines);
+                            saveToStorage();
+                            updateTimelineList();
+                            alert(`${importCount}件のタイムラインをインポートしました`);
+                        }
+                    } else {
+                        alert('無効なファイル形式です');
+                    }
+                } catch (err) {
+                    alert('ファイルの読み込みに失敗しました: ' + err.message);
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        function init() {
+            loadFromStorage();
+            updateTimelineList();
+            renderTimeline();
+        }
+
+        init();
+    </script>
+</body>
+</html>
